@@ -60,10 +60,28 @@ export interface ChannelResponseDto {
    * @example 1
    */
   liked?: number;
+  /**
+   * Порядковый номер в ленте (1..100)
+   * @example 1
+   */
+  feedPosition?: number;
+  /**
+   * Размер набора в Redis
+   * @example 100
+   */
+  feedTotal?: number;
 }
 
 export interface CatalogResponseDto {
   catalogChannels: ChannelResponseDto[];
+  /** @example 105005 */
+  total: number;
+  /** @example 1 */
+  page: number;
+  /** @example 12 */
+  limit: number;
+  /** @example 8751 */
+  totalPages: number;
 }
 
 export interface PublishChannelDto {
@@ -332,7 +350,7 @@ export class Api<
      *
      * @tags channels
      * @name FeedGet
-     * @summary Лента: без id — с начала, с id — конкретный канал
+     * @summary Лента: набор 100 случайных карточек из Redis для сессии
      * @request GET:/api/channels/feed
      */
     feedGet: (
@@ -355,12 +373,14 @@ export class Api<
      *
      * @tags channels
      * @name ChannelsList
-     * @summary Каталог каналов с фильтром по минимальному числу подписчиков
+     * @summary Каталог каналов с фильтром и пагинацией
      * @request GET:/api/channels
      */
     channelsList: (
       query?: {
         minSubscribers?: string;
+        page?: string;
+        limit?: string;
       },
       params: RequestParams = {},
     ) =>

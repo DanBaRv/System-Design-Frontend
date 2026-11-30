@@ -154,6 +154,11 @@ export function FeedPage() {
             </button>
           </div>
 
+{/* тестово над названием*/}
+          {feedChannel.feedPosition && feedChannel.feedTotal && (
+            <div style={{ fontSize: '11px', color: '#93c5fd', marginBottom: '2px' }}>
+              Карточка {feedChannel.feedPosition} из {feedChannel.feedTotal} (Redis)</div>)}
+
           {/* Нижний левый блок: название и описание */}
           <div
             style={{

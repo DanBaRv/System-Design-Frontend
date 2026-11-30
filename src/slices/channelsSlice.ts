@@ -1,4 +1,4 @@
-import { createSlice, createAsyncThunk,type PayloadAction} from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk, type PayloadAction } from '@reduxjs/toolkit';
 import { api } from '../api';
 import type { ChannelResponseDto } from '../api/Api';
 import { channels as MOCK_CHANNELS } from '../data/channels';
@@ -8,9 +8,13 @@ interface ChannelsState {
   channels: ChannelResponseDto[];
   feedChannel: ChannelResponseDto | null;
   draftChannel: ChannelResponseDto | null;
+  selectedChannel: ChannelResponseDto | null;
+  currentPage: number;
+  totalPages: number;
+  total: number;
+  limit: number;
   loading: boolean;
   error: string | null;
-  selectedChannel: ChannelResponseDto | null;
 }
 
 const initialState: ChannelsState = {
@@ -18,14 +22,17 @@ const initialState: ChannelsState = {
   channels: [],
   feedChannel: null,
   draftChannel: null,
+  selectedChannel: null,
+  currentPage: 1,
+  totalPages: 1,
+  total: 0,
+  limit: 12,
   loading: false,
   error: null,
-  selectedChannel: null
 };
 
 const asDto = (list: typeof MOCK_CHANNELS) => list as unknown as ChannelResponseDto[];
 
-/** Каталог каналов с фильтром */
 export const getChannels = createAsyncThunk(
   'channels/getChannels',
   async (_, { getState, rejectWithValue }) => {
@@ -33,6 +40,8 @@ export const getChannels = createAsyncThunk(
     try {
       const res = await api.api.channelsList({
         minSubscribers: state.channels.minSubscribers === '' ? undefined : state.channels.minSubscribers,
+        page: String(state.channels.currentPage),
+        limit: String(state.channels.limit),
       });
       return res.data;
     } catch {
@@ -44,7 +53,6 @@ export const getChannels = createAsyncThunk(
   },
 );
 
-/** Лента: без id — первый канал; с id + next — следующий по кольцу */
 export const getFeed = createAsyncThunk(
   'channels/getFeed',
   async (params: { id?: string; next?: boolean }, { getState, rejectWithValue }) => {
@@ -64,7 +72,6 @@ export const getFeed = createAsyncThunk(
   },
 );
 
-/** Лайк / снятие лайка */
 export const setLike = createAsyncThunk(
   'channels/setLike',
   async ({ id, value }: { id: number; value: 0 | 1 }, { rejectWithValue }) => {
@@ -77,7 +84,6 @@ export const setLike = createAsyncThunk(
   },
 );
 
-/** Получение черновика текущего пользователя */
 export const getDraft = createAsyncThunk(
   'channels/getDraft',
   async (_, { rejectWithValue }) => {
@@ -90,13 +96,9 @@ export const getDraft = createAsyncThunk(
   },
 );
 
-/** Создание черновика (multipart/form-data) */
 export const createDraft = createAsyncThunk(
   'channels/createDraft',
-  async (
-    payload: { name: string; cover: File; video: File },
-    { rejectWithValue },
-  ) => {
+  async (payload: { name: string; cover: File; video: File }, { rejectWithValue }) => {
     try {
       const res = await api.api.draftCreate(payload as any);
       return res.data;
@@ -106,7 +108,6 @@ export const createDraft = createAsyncThunk(
   },
 );
 
-/** Публикация черновика */
 export const publishChannel = createAsyncThunk(
   'channels/publishChannel',
   async (
@@ -122,7 +123,6 @@ export const publishChannel = createAsyncThunk(
   },
 );
 
-/** Удаление своего канала */
 export const deleteChannel = createAsyncThunk(
   'channels/deleteChannel',
   async (id: number, { rejectWithValue }) => {
@@ -141,9 +141,14 @@ const channelsSlice = createSlice({
   reducers: {
     setMinSubscribers(state, action) {
       state.minSubscribers = action.payload;
+      state.currentPage = 1;
+    },
+    setCurrentPage(state, action: PayloadAction<number>) {
+      state.currentPage = action.payload;
     },
     resetFilters(state) {
       state.minSubscribers = '';
+      state.currentPage = 1;
     },
     clearDraft(state) {
       state.draftChannel = null;
@@ -154,7 +159,6 @@ const channelsSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Каталог
       .addCase(getChannels.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -162,21 +166,25 @@ const channelsSlice = createSlice({
       .addCase(getChannels.fulfilled, (state, action) => {
         state.loading = false;
         state.channels = action.payload.catalogChannels ?? [];
+        state.total = action.payload.total ?? 0;
+        state.totalPages = action.payload.totalPages ?? 1;
+        state.currentPage = action.payload.page ?? 1;
       })
       .addCase(getChannels.rejected, (state, action: any) => {
         state.loading = false;
         if (action.payload?.isGuest) {
-          state.channels = asDto(
-            MOCK_CHANNELS.filter(
-              (ch) => state.minSubscribers === '' || ch.subscribersCount >= Number(state.minSubscribers),
-            ),
+          const filtered = MOCK_CHANNELS.filter(
+            (ch) => state.minSubscribers === '' || ch.subscribersCount >= Number(state.minSubscribers),
           );
+          state.channels = asDto(filtered);
+          state.total = filtered.length;
+          state.totalPages = 1;
+          state.currentPage = 1;
         } else {
           state.error = action.payload?.message ?? 'Ошибка загрузки каталога';
         }
       })
 
-      // Лента
       .addCase(getFeed.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -200,7 +208,6 @@ const channelsSlice = createSlice({
         }
       })
 
-      // Лайк
       .addCase(setLike.pending, (state) => {
         state.loading = true;
       })
@@ -215,7 +222,6 @@ const channelsSlice = createSlice({
         state.loading = false;
       })
 
-      // Черновик
       .addCase(getDraft.pending, (state) => {
         state.loading = true;
       })
@@ -228,7 +234,6 @@ const channelsSlice = createSlice({
         state.draftChannel = null;
       })
 
-      // Создание черновика
       .addCase(createDraft.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -242,7 +247,6 @@ const channelsSlice = createSlice({
         state.error = action.payload ?? 'Ошибка создания черновика';
       })
 
-      // Публикация
       .addCase(publishChannel.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -256,13 +260,15 @@ const channelsSlice = createSlice({
         state.error = action.payload ?? 'Ошибка публикации';
       })
 
-      // Удаление
       .addCase(deleteChannel.pending, (state) => {
         state.loading = true;
       })
       .addCase(deleteChannel.fulfilled, (state, action) => {
         state.loading = false;
         state.channels = state.channels.filter((ch) => ch.id !== action.payload);
+        if (state.selectedChannel?.id === action.payload) {
+          state.selectedChannel = null;
+        }
       })
       .addCase(deleteChannel.rejected, (state) => {
         state.loading = false;
@@ -270,5 +276,12 @@ const channelsSlice = createSlice({
   },
 });
 
-export const { setMinSubscribers, resetFilters, clearDraft, setSelectedChannel } = channelsSlice.actions;
+export const {
+  setMinSubscribers,
+  setCurrentPage,
+  resetFilters,
+  clearDraft,
+  setSelectedChannel,
+} = channelsSlice.actions;
+
 export default channelsSlice.reducer;

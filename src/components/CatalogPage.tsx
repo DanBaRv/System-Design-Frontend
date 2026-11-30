@@ -2,17 +2,17 @@ import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState, AppDispatch } from '../store';
 import type { ChannelResponseDto } from '../api/Api';
-import { getChannels, setMinSubscribers, deleteChannel, setSelectedChannel } from '../slices/channelsSlice';
+import { getChannels, setMinSubscribers, deleteChannel, setSelectedChannel,setCurrentPage } from '../slices/channelsSlice';
 import { ChannelCard } from './ChannelCard';
+import { Pagination } from './Pagination';
+
 
 export function CatalogPage({ onOpenDetail }: { onOpenDetail: () => void }) {
   const dispatch = useDispatch<AppDispatch>();
-  const { channels, minSubscribers, loading } = useSelector((s: RootState) => s.channels);
+  const { channels, minSubscribers, loading, currentPage, totalPages, total} = useSelector((s: RootState) => s.channels);
   const { isAuthenticated } = useSelector((s: RootState) => s.auth);
 
-  useEffect(() => {
-    dispatch(getChannels());
-  }, [dispatch, isAuthenticated]);
+  useEffect(() => { dispatch(getChannels()); }, [dispatch, isAuthenticated, currentPage]);
 
   const sliderValue = Number(minSubscribers || 0);
 
@@ -73,6 +73,13 @@ export function CatalogPage({ onOpenDetail }: { onOpenDetail: () => void }) {
           />
         ))}
       </div>
+      <Pagination
+      currentPage={currentPage}
+      totalPages={totalPages}
+      total={total}
+      disabled={loading}
+      onPageChange={(p) => dispatch(setCurrentPage(p))}
+      />
     </div>
   );
 }

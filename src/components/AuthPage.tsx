@@ -39,78 +39,90 @@ export function AuthPage({ onSuccess }: { onSuccess: () => void }) {
   };
 
   return (
-    <div style={{ padding: '24px 16px', backgroundColor: '#fff', minHeight: '100%', color: '#000' }}>
-      <h2 style={{ fontSize: '22px', fontWeight: 'bold', color: '#000', marginBottom: '16px' }}>
-        {isRegister ? 'Регистрация' : 'Вход в аккаунт'}
-      </h2>
+    <div
+      style={{
+        minHeight: '100%',
+        backgroundColor: '#ffffff',
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'flex-start',
+        padding: '40px 16px 24px',
+        color: '#000000',
+      }}
+    >
+      <div style={{ width: '100%', maxWidth: '380px' }}>
+        <h2 style={{ fontSize: '22px', fontWeight: 'bold', color: '#000000', marginBottom: '16px' }}>
+          {isRegister ? 'Регистрация' : 'Вход в аккаунт'}
+        </h2>
 
-      {error && <div style={{ color: '#dc2626', fontSize: '13px', marginBottom: '10px' }}>{error}</div>}
-      {info && <div style={{ color: '#16a34a', fontSize: '13px', marginBottom: '10px' }}>{info}</div>}
+        {error && <div style={{ color: '#dc2626', fontSize: '13px', marginBottom: '10px' }}>{error}</div>}
+        {info && <div style={{ color: '#16a34a', fontSize: '13px', marginBottom: '10px' }}>{info}</div>}
 
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        {isRegister && (
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {isRegister && (
+            <input
+              required
+              type="text"
+              placeholder="Имя"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              style={inputStyle}
+            />
+          )}
           <input
             required
-            type="text"
-            placeholder="Имя"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+            type="email"
+            placeholder="Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             style={inputStyle}
           />
-        )}
-        <input
-          required
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          style={inputStyle}
-        />
-        <input
-          required
-          type="password"
-          placeholder="Пароль"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          style={inputStyle}
-        />
+          <input
+            required
+            type="password"
+            placeholder="Пароль"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            style={inputStyle}
+          />
+
+          <button
+            disabled={loading}
+            type="submit"
+            style={{
+              padding: '12px',
+              borderRadius: '10px',
+              border: 'none',
+              backgroundColor: '#2563eb',
+              color: '#ffffff',
+              fontWeight: 'bold',
+              cursor: 'pointer',
+            }}
+          >
+            {isRegister ? 'Зарегистрироваться' : 'Войти'}
+          </button>
+        </form>
 
         <button
+          type="button"
           disabled={loading}
-          type="submit"
+          onClick={() => {
+            setIsRegister(!isRegister);
+            dispatch(setAuthError(null));
+          }}
           style={{
-            padding: '12px',
-            borderRadius: '12px',
+            marginTop: '14px',
+            background: 'none',
             border: 'none',
-            backgroundColor: '#2563eb',
-            color: '#fff',
-            fontWeight: 'bold',
+            color: '#2563eb',
+            fontSize: '13px',
             cursor: 'pointer',
+            padding: 0,
           }}
         >
-          {isRegister ? 'Зарегистрироваться' : 'Войти'}
+          {isRegister ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться'}
         </button>
-      </form>
-
-      <button
-        type="button"
-        disabled={loading}
-        onClick={() => {
-          setIsRegister(!isRegister);
-          dispatch(setAuthError(null));
-        }}
-        style={{
-          marginTop: '14px',
-          background: 'none',
-          border: 'none',
-          color: '#2563eb',
-          fontSize: '13px',
-          cursor: 'pointer',
-          padding: 0,
-        }}
-      >
-        {isRegister ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться'}
-      </button>
+      </div>
     </div>
   );
 }
